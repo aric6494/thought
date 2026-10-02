@@ -26,8 +26,8 @@ let {
 	strict = true,
 	reactions = true,
 	inputPosition = "top",
-	lightTheme = "light",
-	darkTheme = "dark",
+	lightTheme = "Catppuccin Latte",
+	darkTheme = "Catppuccin Mocha",
 	lang = "zh-CN"
 }: Props = $props();
 

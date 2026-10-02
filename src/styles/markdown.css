@@ -18,24 +18,29 @@
 		}
 
 		h1 {
-			border-bottom: 4px solid;
+			border-bottom: 4px solid var(--primary-color);
 		}
 
 		h2 {
-			border-bottom: 2px solid;
+			border-bottom: 2px solid var(--primary-color);
 		}
 
 		hr {
 			border-bottom: 1px dashed var(--secondary-color);
 		}
 
+		/* Links */
 		a {
+			color: var(--primary-color);
 			text-decoration: underline transparent 0.05em;
 			text-underline-offset: 0.15em;
-			transition: text-decoration-color 0.15s ease-in-out;
+			transition:
+				color 0.15s ease-in-out,
+				text-decoration-color 0.15s ease-in-out;
 
 			&:hover {
-				text-decoration-color: currentColor;
+				color: var(--accent-color);
+				text-decoration-color: var(--accent-color);
 			}
 
 			&[target="_blank"]::after {
@@ -43,6 +48,7 @@
 				white-space: pre;
 				font-size: 0.8em;
 				vertical-align: 0.05em;
+				color: var(--secondary-color);
 			}
 
 			&:not([target="_blank"], [data-footnote-ref], [data-footnote-backref])::after {
@@ -50,6 +56,7 @@
 				white-space: pre;
 				font-size: 0.85em;
 				vertical-align: 0.05em;
+				color: var(--secondary-color);
 			}
 
 			&[href^="mailto:"]::after {
@@ -57,9 +64,11 @@
 				white-space: pre;
 				font-size: 0.9em;
 				vertical-align: -0.1em;
+				color: var(--secondary-color);
 			}
 		}
 
+		/* Heading anchors */
 		h1,
 		h2,
 		h3,
@@ -74,8 +83,13 @@
 					margin: 0 0.3em;
 					font-size: 0.8em;
 					font-weight: normal;
+					color: var(--accent-color);
 					opacity: 0;
 					transition: opacity 0.15s ease-in-out;
+				}
+
+				&:hover {
+					color: inherit;
 				}
 
 				&:hover::after {
@@ -84,6 +98,7 @@
 			}
 		}
 
+		/* Lists */
 		ul {
 			list-style: disc;
 		}
@@ -97,6 +112,7 @@
 			padding-inline-start: 1.2em;
 		}
 
+		/* Task list */
 		.contains-task-list {
 			list-style: none;
 
@@ -110,9 +126,20 @@
 
 					inset-inline-start: -0.9em;
 					top: 0.55em;
+
 					width: 0.7em;
 					height: 0.7em;
-					border: 1.5px solid var(--color-primary);
+
+					border: 1.5px solid var(--primary-color);
+					border-radius: 0.15em;
+
+					background-color: transparent;
+
+					cursor: pointer;
+
+					transition:
+						border-color 0.15s ease-in-out,
+						background-color 0.15s ease-in-out;
 
 					&::before {
 						content: "";
@@ -122,9 +149,8 @@
 						width: 0.5em;
 						height: 0.25em;
 
-						border-left-width: 1.5px;
-						border-bottom-width: 1.5px;
-						border-color: transparent;
+						border-left: 1.5px solid transparent;
+						border-bottom: 1.5px solid transparent;
 
 						inset-inline-start: 0.175em;
 						bottom: 0.05em;
@@ -133,16 +159,26 @@
 						transform: rotate(-45deg);
 					}
 
-					&:checked::before {
-						border-color: var(--color-primary);
+					&:hover {
+						border-color: var(--accent-color);
+					}
+
+					&:checked {
+						border-color: var(--accent-color);
+
+						&::before {
+							border-color: var(--accent-color);
+						}
 					}
 				}
 			}
 		}
 
+		/* Blockquote */
 		blockquote {
 			border-inline-start: 4px solid var(--shadow-color);
 			padding-inline-start: 1em;
+			color: var(--secondary-color);
 
 			p {
 				margin: 0;
@@ -150,50 +186,74 @@
 			}
 		}
 
+		/* Inline code */
 		code {
 			border-radius: 0.3em;
 			padding: 0.25em 0.5em;
+
 			font-size: 0.8em;
-			-webkit-user-drag: none;
 			font-family: var(--font-mono);
+
+			color: var(--primary-color);
+
+			-webkit-user-drag: none;
 		}
 
 		:not(pre) > code {
 			background-color: var(--block-color);
 		}
 
+		/* Code block */
 		pre {
 			position: relative;
+
 			border-radius: 0.3em;
+			overflow-x: auto;
+
+			background-color: var(--block-color);
 
 			> code {
 				display: block;
 				padding: 1em;
+
 				line-height: 1.5;
 			}
 		}
 
+		/* Code copy button */
 		div.code-container {
 			position: relative;
 
 			> button.code-copy-button {
 				position: absolute;
+
 				top: 0.75em;
 				inset-inline-end: 0.75em;
+
 				width: 1em;
 				height: 1em;
+
 				color: var(--secondary-color);
+
 				opacity: 0;
 				visibility: hidden;
+
 				transition:
+					color 0.15s ease-in-out,
 					opacity 0.15s ease-in-out,
 					visibility 0.15s ease-in-out;
+
+				&:hover {
+					color: var(--accent-color);
+				}
 
 				svg.done-icon {
 					display: none;
 				}
 
 				&.code-copied {
+					color: var(--accent-color);
+
 					svg.copy-icon {
 						display: none;
 					}
@@ -211,17 +271,22 @@
 			}
 		}
 
+		/* Ruby */
 		ruby rt {
 			font-size: 0.6em;
+			color: var(--secondary-color);
 		}
 
+		/* Mark */
 		mark {
 			color: inherit;
 			background-color: initial;
-			text-decoration: underline wavy 0.05em;
+
+			text-decoration: underline wavy var(--accent-color) 0.05em;
 			text-underline-offset: 0.1em;
 		}
 
+		/* Figures */
 		figure:has(img) {
 			display: inline-block;
 			vertical-align: top;
@@ -232,12 +297,14 @@
 			}
 
 			figcaption {
+				color: var(--secondary-color);
 				font-size: small;
 				font-weight: bold;
 				text-align: center;
 			}
 		}
 
+		/* Tables */
 		div.table-wrapper {
 			padding-bottom: 0.5em;
 			overflow-x: auto;
@@ -245,13 +312,27 @@
 
 		table {
 			border-collapse: collapse;
+
 			border-top: 3px solid var(--primary-color);
 			border-bottom: 3px solid var(--primary-color);
+
 			text-align: center;
 
 			th,
 			td {
 				padding: 5px 10px;
+			}
+
+			th {
+				color: var(--primary-color);
+			}
+
+			tr {
+				transition: background-color 0.15s ease-in-out;
+			}
+
+			tbody tr:hover {
+				background-color: var(--block-color);
 			}
 
 			th[colspan] {
@@ -263,37 +344,77 @@
 			}
 		}
 
+		/* Footnote reference in article */
 		sup:has(a[data-footnote-ref]) {
-			top: 0;
+			position: relative;
 
-			padding: 0 0.05em;
-			font-size: 1em;
+			/*
+             * 使用 relative + top，而不是 line-height: 0
+             * 避免脚注链接的点击区域异常
+             */
+			top: -0.35em;
+
+			padding: 0;
+			margin: 0;
+
+			font-size: 0.7em;
+			line-height: 1;
+
+			vertical-align: baseline;
+
 			transition:
 				color 0.15s ease-in-out,
 				background-color 0.15s ease-in-out;
 
-			&:hover {
-				color: var(--background-color);
-				background-color: var(--secondary-color);
-			}
-
 			a {
+				/*
+                 * 保持脚注数字视觉上很小，
+                 * 但是扩大真正可以点击的区域
+                 */
+				display: inline-block;
+
+				padding: 0.25em 0.2em;
+				margin: -0.25em -0.2em;
+
+				color: inherit;
 				text-decoration: none;
 
-				&::before {
-					content: "[";
+				/*
+                 * 删除原来的 [1]
+                 * 变成类似 LaTeX 的 ¹
+                 */
+				&::before,
+				&::after {
+					content: "";
 				}
 
-				&::after {
-					content: "]";
+				&:hover {
+					color: var(--accent-color);
 				}
+			}
+
+			&:hover {
+				color: var(--accent-color);
 			}
 		}
 
+		/*
+         * Footnote number itself
+         *
+         * 某些 Markdown 渲染器会在 a 外层再包一层其他元素，
+         * 因此不额外改变其布局。
+         */
+		a[data-footnote-ref] {
+			text-decoration: none;
+		}
+
+		/* Footnotes */
 		.footnotes {
 			margin-top: 2.5em;
+
 			border-top: 4px dotted var(--weak-color);
 			padding-top: 1.5em;
+
 			color: var(--secondary-color);
 			font-size: 0.8em;
 
@@ -305,24 +426,38 @@
 				li {
 					display: flex;
 					gap: 0.5em;
-					align-items: start;
+					align-items: flex-start;
 
 					counter-increment: footnote;
 
 					&::before {
 						content: "[" counter(footnote) "]";
+						flex: 0 0 auto;
+						color: var(--weak-color);
 					}
 
+					/*
+                     * 返回正文
+                     */
 					a[data-footnote-backref] {
-						padding: 0 0.25em;
+						display: inline-block;
+
+						/*
+                         * 扩大点击区域
+                         */
+						padding: 0.25em 0.4em;
+						margin: -0.25em -0.4em;
+
+						color: var(--secondary-color);
 						text-decoration: none;
+
 						transition:
 							color 0.15s ease-in-out,
 							background-color 0.15s ease-in-out;
 
 						&:hover {
 							color: var(--background-color);
-							background-color: var(--secondary-color);
+							background-color: var(--accent-color);
 						}
 					}
 				}
@@ -330,24 +465,29 @@
 		}
 
 		/* GitHub-style alerts */
+
 		.markdown-alert-note {
 			--alert-color: var(--secondary-color);
 		}
 
+		/* Ayu Green */
 		.markdown-alert-tip {
-			--alert-color: #48a131;
+			--alert-color: #86b300;
 		}
 
+		/* Ayu Purple */
 		.markdown-alert-important {
-			--alert-color: #3366cc;
+			--alert-color: #a37acc;
 		}
 
+		/* Ayu Orange */
 		.markdown-alert-warning {
-			--alert-color: #bf8700;
+			--alert-color: #f29718;
 		}
 
+		/* Ayu Red */
 		.markdown-alert-caution {
-			--alert-color: #ee3838;
+			--alert-color: #f07171;
 		}
 
 		.markdown-alert-note,
@@ -356,12 +496,13 @@
 		.markdown-alert-warning,
 		.markdown-alert-caution {
 			border-inline-start: 4px solid var(--alert-color);
-			padding: 0px 1em 5px;
+			padding: 0 1em 5px;
 		}
 
 		.markdown-alert-title {
 			display: flex;
 			align-items: center;
+
 			color: var(--alert-color);
 			font-weight: bold;
 
@@ -370,7 +511,7 @@
 			}
 		}
 
-		/* Spoiler text */
+		/* Spoiler */
 		.spoiler {
 			filter: blur(3px);
 			transition: filter 50ms;
@@ -380,7 +521,7 @@
 			}
 		}
 
-		/* KaTeX math */
+		/* KaTeX */
 		.katex {
 			* {
 				font-family: "KaTeX_Main", var(--font-serif);
@@ -388,9 +529,11 @@
 		}
 
 		.katex-display {
-			margin: 0px;
-			text-align: inherit;
+			margin: 0;
 			padding-bottom: 2px;
+
+			text-align: inherit;
+
 			overflow-x: auto;
 			overflow-y: hidden;
 

@@ -5,24 +5,31 @@
 }
 
 /*
-  Z-index scale:
-  < 0: Below
-  0-9: Base
-  10-99: Elevated
-  100-999: Component
-  1000-9999: Overlay
-  10000-99999: Frame
-*/
+
+* Z-index scale:
+* < 0: Below
+* 0-9: Base
+* 10-99: Elevated
+* 100-999: Component
+* 1000-9999: Overlay
+* 10000-99999: Frame
+  */
 
 :root,
 [data-theme="light"] {
-	--primary-color: #2a2a28;
-	--secondary-color: #7e7e7b;
-	--weak-color: #9f9f9c;
-	--background-color: #fffffd;
-	--block-color: #eeeeee;
-	--shadow-color: #cdcdcc;
-	--selection-color: #adadacc3;
+	/* Ayu Light */
+	--primary-color: #5c6166;
+	--secondary-color: #828e9f;
+	--weak-color: #adb0b6;
+
+	--background-color: #fcfcfc;
+	--block-color: #f1f2f4;
+
+	--shadow-color: #e0e4e7;
+	--selection-color: #035bd626;
+
+	/* Ayu accent */
+	--accent-color: #f29718;
 
 	--swup-fade-theme-duration: 0.15s;
 
@@ -33,13 +40,21 @@
 }
 
 [data-theme="dark"] {
-	--primary-color: #dddddb;
-	--secondary-color: #9e9e9b;
-	--weak-color: #5d5d5a;
-	--background-color: #0e0e0c;
-	--block-color: #1e1e1e;
-	--shadow-color: #323231;
-	--selection-color: #adadacc3;
+	/* Ayu Dark */
+	--primary-color: #bfbdb6;
+	--secondary-color: #5a6378;
+	--weak-color: #697184;
+
+	--background-color: #10141c;
+	--block-color: #141821;
+
+	--shadow-color: #1b1f29;
+	--selection-color: #3388ff40;
+
+	/* Ayu accent */
+	--accent-color: #e6b450;
+
+	--swup-fade-theme-duration: 0.15s;
 
 	.astro-code,
 	.astro-code span {
@@ -169,7 +184,8 @@
 	--direction: to right;
 
 	height: 0.15rem;
-	background: linear-gradient(var(--direction), var(--block-color), var(--secondary-color));
+
+	background: linear-gradient(var(--direction), var(--block-color), var(--accent-color));
 
 	&:is(html[dir="rtl"] *) {
 		--direction: to left;
@@ -187,18 +203,30 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-	animation: none;
+	animation: none !important;
 	mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
-	z-index: 10000;
+::view-transition-group(root),
+::view-transition-image-pair(root) {
+	animation: none !important;
 }
 
+::view-transition-old(root),
 ::view-transition-new(root) {
-	z-index: 10001;
+	backface-visibility: hidden;
 }
 
+/*
+ * Light → Dark
+ *
+ * dark 主题下：
+ * old(root) 在上面
+ * new(root) 在下面
+ *
+ * JS 会让 old(root) 从点击位置向外收缩，
+ * 从而逐渐露出下面的 dark 页面。
+ */
 [data-theme="dark"]::view-transition-old(root) {
 	z-index: 10001;
 }
@@ -207,14 +235,34 @@
 	z-index: 10000;
 }
 
+/*
+ * Dark → Light
+ *
+ * light 主题下：
+ * new(root) 在上面
+ * old(root) 在下面
+ *
+ * JS 会让 new(root) 从点击位置向外扩张。
+ */
+[data-theme="light"]::view-transition-old(root) {
+	z-index: 10000;
+}
+
+[data-theme="light"]::view-transition-new(root) {
+	z-index: 10001;
+}
+
 @theme {
 	--color-primary: var(--primary-color);
 	--color-secondary: var(--secondary-color);
 	--color-weak: var(--weak-color);
+
 	--color-background: var(--background-color);
 	--color-block: var(--block-color);
 	--color-shadow: var(--shadow-color);
 	--color-selection: var(--selection-color);
+
+	--color-accent: var(--accent-color);
 
 	--font-serif: var(--font-noto-serif);
 	--font-mono: var(--font-maple-mono-nf-cn);
@@ -224,33 +272,43 @@
 		0% {
 			transform: translate(0, 0) rotate(0deg);
 		}
+
 		10% {
 			transform: translate(-1px, -2px) rotate(-1deg);
 		}
+
 		20% {
 			transform: translate(-3px, 1px) rotate(1deg);
 		}
+
 		30% {
 			transform: translate(2px, -1px) rotate(0deg);
 		}
+
 		40% {
 			transform: translate(1px, 2px) rotate(1deg);
 		}
+
 		50% {
 			transform: translate(-1px, -1px) rotate(-1deg);
 		}
+
 		60% {
 			transform: translate(-3px, 1px) rotate(0deg);
 		}
+
 		70% {
 			transform: translate(2px, 1px) rotate(-1deg);
 		}
+
 		80% {
 			transform: translate(-1px, -2px) rotate(1deg);
 		}
+
 		90% {
 			transform: translate(2px, 2px) rotate(0deg);
 		}
+
 		100% {
 			transform: translate(0, 0) rotate(-1deg);
 		}
@@ -267,7 +325,14 @@
 
 @layer components {
 	.link {
-		@apply underline decoration-transparent decoration-[0.05em] underline-offset-[0.15em] transition-[text-decoration-color] hover:decoration-current;
+		@apply underline decoration-transparent decoration-[0.05em] underline-offset-[0.15em] transition-[color,text-decoration-color];
+
+		color: var(--primary-color);
+
+		&:hover {
+			color: var(--accent-color);
+			text-decoration-color: var(--accent-color);
+		}
 	}
 
 	.pop {
