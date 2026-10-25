@@ -72,6 +72,9 @@ const route = Astro.url.pathname.slice(`/${locale === config.i18n.defaultLocale 
 			var prefers = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 			document.documentElement.dataset.theme = theme || prefers;
 		</script>
+
+		<!-- Analytics: Rybbit -->
+		<script src="https://app.rybbit.io/api/script.js?siteId=924" defer is:inline></script>
 	</head>
 	<body>
 		<slot />
