@@ -116,42 +116,16 @@ export default defineConfig({
 
 	fonts: [
 		{
-			name: "Noto Serif",
+			name: "Source Han Serif CN Display",
 			provider: fontProviders.local(),
 			optimizedFallbacks: false,
-			fallbacks: ["Noto Serif", "Georgia", "Times New Roman", "serif"],
-			cssVariable: "--font-noto-serif",
+			fallbacks: ["Source Han Serif CN for Display", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "serif"],
+			cssVariable: "--font-source-han-serif-cn-display",
 			options: {
 				variants: [
 					{
-						src: ["./src/fonts/NotoSerif-Regular.ttf"],
+						src: ["./src/fonts/SourceHanSerifCN-Display-Regular.ttf"],
 						weight: 400,
-						style: "normal"
-					},
-					{
-						src: ["./src/fonts/NotoSerif-Bold.ttf"],
-						weight: 700,
-						style: "normal"
-					}
-				]
-			}
-		},
-		{
-			name: "Noto Serif SC",
-			provider: fontProviders.local(),
-			optimizedFallbacks: false,
-			fallbacks: ["Noto Serif SC", "Source Han Serif SC", "STSong", "Songti SC", "SimSun", "serif"],
-			cssVariable: "--font-noto-serif-sc",
-			options: {
-				variants: [
-					{
-						src: ["./src/fonts/NotoSerifSC-Regular.ttf"],
-						weight: 400,
-						style: "normal"
-					},
-					{
-						src: ["./src/fonts/NotoSerifSC-Bold.ttf"],
-						weight: 700,
 						style: "normal"
 					}
 				]

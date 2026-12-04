@@ -264,7 +264,7 @@
 
 	--color-accent: var(--accent-color);
 
-	--font-serif: var(--font-noto-serif);
+	--font-serif: var(--font-source-han-serif-cn-display);
 	--font-mono: var(--font-maple-mono-nf-cn);
 	--font-cursive: var(--font-playwrite-mx), var(--font-the-peak-font-plus);
 
