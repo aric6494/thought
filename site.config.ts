@@ -15,7 +15,7 @@ const config = siteConfig({
 	},
 	timezone: "UTC",
 	i18n: {
-		locales: ["zh-cn", "en"],
+		locales: ["zh-cn"],
 		defaultLocale: "zh-cn"
 	},
 	pagination: {

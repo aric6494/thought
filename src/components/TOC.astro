@@ -5,205 +5,370 @@ import i18nit from "$i18n";
 
 interface Props {
 	locale: string;
-	headings?: Heading[];
-	series?: { title: string; url: string; current: boolean }[];
+	headings?: MarkdownHeading[];
 }
 
-const { locale, headings, series } = Astro.props;
+const { locale, headings = [] } = Astro.props;
 
 const t = i18nit(locale);
-
-// Extended heading type with additional properties for tree rendering
-// - last: indicates if this heading is the last child in its parent group
-// - lines: array of booleans indicating which vertical connector lines should be drawn
-type Heading = MarkdownHeading & { last?: boolean; lines?: boolean[] };
-
-if (headings) {
-	// Determine which headings are the last in their sibling group
-	const stack: Heading[] = [];
-	headings.forEach(heading => {
-		// Pop headings from the stack that are at the same or deeper level
-		while (stack[stack.length - 1]?.depth >= heading.depth) {
-			const top = stack.pop();
-			// Mark as last if popped due to a shallower heading (not a sibling)
-			if (top && top.depth !== heading.depth) top.last = true;
-		}
-
-		stack.push(heading);
-	});
-
-	// Mark all remaining headings in the stack as last (they have no following siblings)
-	while (stack.length > 0) stack.pop()!.last = true;
-
-	// Calculate which vertical connector lines to show for each heading
-	const actives: boolean[] = [];
-
-	headings.forEach(heading => {
-		// For each depth level above this heading, record whether a vertical line should be drawn
-		for (let depth = 2; depth < heading.depth; depth++) {
-			heading.lines ??= [];
-			heading.lines[depth - 2] = actives[depth - 2];
-		}
-
-		// Update the active state for this heading's depth level
-		actives[heading.depth - 2] = !heading.last;
-	});
-}
 ---
 
 <style>
+	/* Floating outline (desktop) */
 	#toc {
-		transform: translateX(100%);
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		pointer-events: none;
+	}
 
-		&:is([dir="rtl"] *) {
-			transform: translateX(-100%);
-		}
+	#toc-trigger {
+		position: absolute;
+		right: 0.75rem;
+		top: 50%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.5rem 0.375rem;
+		transform: translateY(-50%);
+		pointer-events: auto;
+		border-radius: 0.375rem;
+		cursor: pointer;
+	}
 
-		&.active {
-			transform: translateX(0);
-		}
+	/* Collapsed outline: one short bar per heading, the current one darker */
+	.toc-tick {
+		width: 0.25rem;
+		height: 0.75rem;
+		border-radius: 0.125rem;
+		background-color: color-mix(in srgb, var(--weak-color) 32%, transparent);
+		transition: background-color 0.2s ease;
+	}
+
+	.toc-tick.active {
+		background-color: var(--primary-color);
+	}
+
+	#toc-panel {
+		position: absolute;
+		inset-inline-end: 0;
+		top: 50%;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		width: 15rem;
+		max-height: min(75vh, 34rem);
+		padding: 1rem;
+		transform: translate(100%, -50%);
+		opacity: 0;
+		overflow: hidden auto;
+		pointer-events: none;
+		background-color: var(--background-color);
+		border: 1px solid var(--weak-color);
+		border-right: none;
+		border-radius: 0.5rem 0 0 0.5rem;
+		box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.25);
+		transition:
+			transform 0.2s ease,
+			opacity 0.2s ease;
+	}
+
+	#toc.open #toc-panel,
+	#toc.pinned #toc-panel,
+	#toc.active #toc-panel {
+		transform: translate(0, -50%);
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	#toc-close {
+		display: none;
+	}
+
+	/* Outline items */
+	.toc-link {
+		display: flex;
+		align-items: stretch;
+		gap: 0.5rem;
+		padding-block: 0.375rem;
+	}
+
+	.toc-bar {
+		flex-shrink: 0;
+		width: 2px;
+		border-radius: 1px;
+		background-color: color-mix(in srgb, var(--secondary-color) 32%, transparent);
+		transition: background-color 0.2s ease;
+	}
+
+	.toc-text {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		color: var(--secondary-color);
+		transition: color 0.2s ease;
+	}
+
+	.toc-link:hover .toc-bar {
+		background-color: var(--secondary-color);
+	}
+
+	.toc-link:hover .toc-text {
+		color: var(--primary-color);
+	}
+
+	.toc-item.active .toc-bar {
+		background-color: #ef4444;
+	}
+
+	.toc-item.active .toc-text {
+		color: #ef4444;
+	}
+
+	#toc.pinned #toc-pin {
+		color: var(--primary-color);
 	}
 
 	#toc-overlay {
-		pointer-events: none;
-		background-color: transparent;
+		display: none;
+	}
 
-		&.active {
-			pointer-events: auto;
+	/* Drawer on small screens, triggered from the floating buttons */
+	@media (max-width: 639px) {
+		#toc {
+			z-index: 200;
+		}
+
+		#toc-trigger {
+			display: none;
+		}
+
+		#toc-panel {
+			inset-inline-end: 0;
+			top: 0;
+			width: 80%;
+			max-width: 20rem;
+			height: 100%;
+			max-height: none;
+			transform: translateX(100%);
+			border: none;
+			border-inline-start: 1px solid var(--weak-color);
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		#toc.active #toc-panel {
+			transform: translateX(0);
+		}
+
+		#toc-close {
+			display: block;
+		}
+
+		#toc-overlay {
+			position: fixed;
+			inset: 0;
+			z-index: 199;
 			background-color: #aaaaaa88;
+		}
+
+		#toc-overlay.active {
+			display: block;
 		}
 	}
 </style>
 
-<div id="toc-overlay" aria-hidden="true" class="sm:hidden fixed top-0 inset-s-0 w-screen h-screen transition-[background-color] max-sm:z-160"></div>
+<div id="toc-overlay" aria-hidden="true"></div>
 
-<aside id="toc" class="sm:contents fixed top-0 inset-e-0 flex flex-col items-start gap-2 p-5 bg-background h-full overflow-hidden transition-transform max-sm:z-200">
-	<button id="toc-close" class="sm:hidden"><Icon name="lucide--x" /></button>
-	<div class="sm:sticky self-start shrink-0 top-3 w-50 flex flex-col gap-7.5 max-sm:h-full">
-		{
-			headings && (
-				<section>
-					<h4>{t("contents")}</h4>
-					<nav class="overflow-y-auto">
-						<ul class="flex flex-col text-base list-none">
-							{headings.map((heading: Heading) => (
-								<li id={`indicator-${heading.slug}`} class="group relative flex items-stretch h-6 [&.indicate>a]:font-bold [&.indicate>a]:text-primary">
-									<div class="flex select-none" aria-hidden="true">
-										{heading.lines?.map(line => (
-											<div class="w-4 relative flex justify-center">{line && <span class="absolute top-0 bottom-0 border-s border-secondary" />}</div>
-										))}
+<div id="toc">
+	<button id="toc-trigger" type="button" aria-label={t("contents")} title={t("contents")}>
+		{headings.map(() => <span class="toc-tick" aria-hidden="true" />)}
+	</button>
 
-										{heading.depth > 1 && (
-											<div class="w-4 relative flex justify-center">
-												<span class:list={["absolute top-0 border-s border-secondary", heading.last ? "h-[calc(50%+1px)]" : "h-full"]} />
-												<span class="absolute top-1/2 inset-s-1/2 w-2 border-b border-secondary" />
-											</div>
-										)}
-									</div>
+	<nav id="toc-panel" aria-label={t("contents")}>
+		<div class="flex items-center justify-between">
+			<h4 class="text-sm font-bold">{t("contents")}</h4>
+			<div class="flex items-center gap-2">
+				<button id="toc-close" type="button" aria-label={t("contents")} class="text-secondary hover:text-primary">
+					<Icon name="lucide--x" size={16} />
+				</button>
+				<button id="toc-pin" type="button" aria-pressed="false" data-pin={t("toc.pin")} data-unpin={t("toc.unpin")} title={t("toc.pin")} class="text-secondary hover:text-primary">
+					<Icon name="lucide--pin" size={14} />
+				</button>
+			</div>
+		</div>
 
-									<a href={`#${heading.slug}`} title={heading.text} class="grow min-w-0 inline-flex items-center ps-1 text-weak hover:font-bold hover:text-primary transition-[color,font-weight]">
-										<span class="truncate">{heading.text}</span>
-									</a>
-								</li>
-							))}
-						</ul>
-					</nav>
-				</section>
-			)
-		}
-		{
-			series && series.length > 0 && (
-				<section class="flex flex-col gap-1">
-					<h4>{t("note.series")}</h4>
-					<ul class="flex flex-col text-sm gap-0.5">
-						{series.map(item => (
-							<li class:list={["flex items-center gap-1.25 before:w-1 before:h-1 before:rounded-full", item.current ? "font-bold text-primary before:bg-primary" : "text-weak before:bg-weak"]}>
-								<a href={item.url} title={item.title} class="truncate hover:font-bold hover:text-primary transition-[color,font-weight]">
-									{item.title}
-								</a>
-							</li>
-						))}
-					</ul>
-				</section>
-			)
-		}
-	</div>
-</aside>
+		<ul class="flex flex-col gap-0.5">
+			{
+				headings.map(heading => (
+					<li data-slug={heading.slug} class="toc-item">
+						<a href={`#${heading.slug}`} class="toc-link" style={`padding-inline-start:${Math.max(0, heading.depth - 2) * 0.75}rem`}>
+							<span class="toc-bar" aria-hidden="true" />
+							<span class="toc-text">{heading.text}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+</div>
 
 <script>
-	// Global variable to store the IntersectionObserver instance
-	// Used to clean up previous observer when re-initializing
+	const PINNED_KEY = "toc:pinned";
+
+	// IntersectionObserver used to highlight the heading currently being read
 	let observer: IntersectionObserver | undefined;
+	// Document level listener can outlive page swaps, so keep a stable reference to avoid duplicates
+	let showDrawer: (() => void) | undefined;
+	let onKeydown: ((event: KeyboardEvent) => void) | undefined;
 
-	// Sidebar open/close logic
-	let sidebar: HTMLElement;
-	let overlay: HTMLElement;
-	let close: HTMLElement;
+	function initTOC() {
+		const toc = document.getElementById("toc");
+		const panel = document.getElementById("toc-panel");
+		const trigger = document.getElementById("toc-trigger");
+		const overlay = document.getElementById("toc-overlay");
+		const close = document.getElementById("toc-close");
+		const pin = document.getElementById("toc-pin") as HTMLButtonElement | null;
 
-	function handleOpen() {
-		sidebar?.classList.add("active");
-		overlay?.classList.add("active");
-	}
-
-	function handleClose() {
-		sidebar?.classList.remove("active");
-		overlay?.classList.remove("active");
-	}
-
-	/**
-	 * Initialize Table of Contents functionality with scroll-based highlighting
-	 * Sets up intersection observer to highlight current section in TOC
-	 */
-	function TOC() {
-		// Create a Map for efficient lookup of TOC indicators by heading slug
-		// Maps heading slug to corresponding TOC list item element
-		const indicators = new Map<string, Element>(
-			document
-				.querySelectorAll("li[id^='indicator-']") // Select all TOC indicator elements
-				.values()
-				.map(indicator => [
-					indicator.id.replace(/^indicator-/, ""), // Extract slug from "indicator-{slug}" format
-					indicator // Store the indicator element
-				])
-		);
-
-		// Disconnect previous observer to prevent memory leaks
+		// Leaving a note page: drop the previous observer and document listener
 		observer?.disconnect();
+		if (!toc || !panel || !trigger) {
+			if (showDrawer) {
+				document.removeEventListener("toc:open", showDrawer);
+				showDrawer = undefined;
+			}
+			if (onKeydown) {
+				document.removeEventListener("keydown", onKeydown);
+				onKeydown = undefined;
+			}
+			return;
+		}
 
-		// Create new IntersectionObserver to detect when headings enter/leave viewport
-		observer = new IntersectionObserver(entries =>
-			entries.forEach(({ target, isIntersecting }) => {
-				// Get heading slug from `aria-labelledby` attribute
-				const slug = target.getAttribute("aria-labelledby");
-				if (!slug) return;
+		// Restore the pinned state from the previous visit
+		let hovering = false;
+		const setPinned = (value: boolean) => {
+			toc.classList.toggle("pinned", value);
+			if (pin) {
+				pin.setAttribute("aria-pressed", String(value));
+				pin.title = value ? (pin.dataset.unpin ?? "") : (pin.dataset.pin ?? "");
+			}
+			// 取消固定时，如果鼠标不在面板上，立即收起
+			if (!value && !hovering) toc.classList.remove("open");
+			try {
+				if (value) localStorage.setItem(PINNED_KEY, "1");
+				else localStorage.removeItem(PINNED_KEY);
+			} catch {}
+		};
 
-				// Toggle "indicate" class on corresponding TOC item based on visibility
-				indicators.get(slug)?.classList.toggle("indicate", isIntersecting);
-			})
+		let pinned = false;
+		try {
+			pinned = localStorage.getItem(PINNED_KEY) === "1";
+		} catch {}
+		setPinned(pinned);
+
+		pin?.addEventListener("click", () => setPinned(!toc.classList.contains("pinned")));
+
+		// Reveal the panel while hovering its trigger or the panel itself
+		let closeTimer: ReturnType<typeof setTimeout> | undefined;
+		const open = () => {
+			clearTimeout(closeTimer);
+			hovering = true;
+			toc.classList.add("open");
+		};
+		const closePanel = () => {
+			hovering = false;
+			if (toc.classList.contains("pinned")) return;
+			// 触发器与面板相邻，留一点宽限期避免鼠标跨越时闪一下
+			clearTimeout(closeTimer);
+			closeTimer = setTimeout(() => {
+				if (!hovering && !toc.classList.contains("pinned")) toc.classList.remove("open");
+			}, 150);
+		};
+
+		trigger.addEventListener("mouseenter", open);
+		panel.addEventListener("mouseenter", open);
+		trigger.addEventListener("mouseleave", closePanel);
+		panel.addEventListener("mouseleave", closePanel);
+		panel.querySelectorAll("a").forEach(link => link.addEventListener("click", closePanel));
+
+		// Keyboard access: focusing the trigger or the panel reveals it, Esc closes
+		trigger.addEventListener("focus", open);
+		panel.addEventListener("focusin", open);
+		if (onKeydown) document.removeEventListener("keydown", onKeydown);
+		onKeydown = event => {
+			if (event.key !== "Escape") return;
+			hideDrawer();
+			if (!toc.classList.contains("pinned")) toc.classList.remove("open");
+		};
+		document.addEventListener("keydown", onKeydown);
+
+		// Mobile drawer, opened from the floating buttons
+		const hideDrawer = () => {
+			toc.classList.remove("active");
+			overlay?.classList.remove("active");
+		};
+
+		close?.addEventListener("click", hideDrawer);
+		overlay?.addEventListener("click", hideDrawer);
+
+		if (showDrawer) document.removeEventListener("toc:open", showDrawer);
+		showDrawer = () => {
+			toc.classList.add("active");
+			overlay?.classList.add("active");
+		};
+		document.addEventListener("toc:open", showDrawer);
+
+		// Highlight the heading whose section crosses the upper part of the viewport
+		const items = [...toc.querySelectorAll<HTMLElement>("li[data-slug]")];
+		const ticks = [...toc.querySelectorAll<HTMLElement>(".toc-tick")];
+		const order = items.map(item => item.dataset.slug ?? "");
+		const visible = new Set<string>();
+		let active = order[0];
+
+		const setActive = (slug: string | undefined) => {
+			items.forEach(item => item.classList.toggle("active", item.dataset.slug === slug));
+			const index = slug ? order.indexOf(slug) : -1;
+			ticks.forEach((tick, i) => tick.classList.toggle("active", i === index));
+		};
+
+		setActive(active);
+
+		observer = new IntersectionObserver(
+			entries => {
+				entries.forEach(entry => {
+					const slug = entry.target.getAttribute("aria-labelledby");
+					if (!slug) return;
+					if (entry.isIntersecting) visible.add(slug);
+					else visible.delete(slug);
+				});
+
+				const found = order.find(slug => visible.has(slug));
+				if (found) active = found;
+				setActive(active);
+			},
+			{ rootMargin: "-12% 0px -72% 0px" }
 		);
 
-		// Find all heading sections in the markdown content and observe them
-		document
-			.querySelector("#markdown-content") // Get main content container
-			?.querySelectorAll("section[data-heading-rank]") // Find all heading sections
-			.forEach(section => observer?.observe(section)); // Start observing each section
-
-		sidebar = document.getElementById("toc")!;
-		overlay = document.getElementById("toc-overlay")!;
-		close = document.getElementById("toc-close")!;
-
-		close?.addEventListener("click", handleClose);
-		overlay?.addEventListener("click", handleClose);
-		document.querySelectorAll("#toc nav ul li a").forEach(link => link.addEventListener("click", handleClose));
+		document.querySelectorAll("#markdown-content section[data-heading-rank]").forEach(section => observer?.observe(section));
 	}
 
-	// Initialize TOC functionality when page loads
-	TOC();
+	initTOC();
+	document.addEventListener("astro:after-swap", initTOC);
 
-	// Re-initialize TOC after Astro's view transitions complete
-	// This ensures TOC works correctly with client-side navigation
-	document.addEventListener("astro:after-swap", TOC);
-
-	// Listen for open event dispatched by the Position component button
-	document.addEventListener("toc:open", handleOpen);
+	// Tear down observers/listeners before the page is swapped out
+	document.addEventListener("astro:before-swap", () => {
+		observer?.disconnect();
+		observer = undefined;
+		if (showDrawer) {
+			document.removeEventListener("toc:open", showDrawer);
+			showDrawer = undefined;
+		}
+		if (onKeydown) {
+			document.removeEventListener("keydown", onKeydown);
+			onKeydown = undefined;
+		}
+	});
 </script>

@@ -49,37 +49,65 @@ import Icon from "$components/Icon.svelte";
 	/**
 	 * Toggle between light and dark themes with animated transition
 	 */
+	let busy = false;
+
 	function toggle() {
+		// Ignore clicks while a wipe is running: the browser skips a view
+		// transition requested during an active one, which would snap the
+		// colors instead of animating them.
+		if (busy) return;
+
 		const current = document.documentElement.dataset.theme;
 		const target = current === "dark" ? "light" : "dark";
 		const transit = () => trigger(target);
 
 		let transition: ViewTransition;
 		if (!(transition = document.startViewTransition?.(transit))) return transit(); // Compatibility check
+		busy = true;
 
 		const rectangular = button.getBoundingClientRect();
 
 		// Get click coordinates for radial animation origin
 		const x = rectangular.left + rectangular.width / 2;
 		const y = rectangular.top + rectangular.height / 2;
-		transition.ready.then(() => {
-			// Create expanding circle animation from click point
-			const path = [`circle(0% at ${x}px ${y}px)`, `circle(130% at ${x}px ${y}px)`];
-			document.documentElement.animate(
-				{
-					// Reverse animation direction based on theme transition
-					clipPath: target === "dark" ? [...path].reverse() : path
-				},
-				{
-					duration: 400,
-					easing: "ease-in",
-					// Keep end state after animation completes to avoid flicker
-					fill: "forwards",
-					// Target different pseudo-elements for incoming/outgoing content
-					pseudoElement: target === "dark" ? "::view-transition-old(root)" : "::view-transition-new(root)"
-				}
-			);
-		});
+		let animation: Animation | null = null;
+		let expired = false;
+		transition.ready
+			.then(() => {
+				// The transition may already be over on slow devices; animating
+				// a removed pseudo-element would leak a forwards fill.
+				if (expired) return;
+
+				// Create expanding circle animation from click point
+				const path = [`circle(0% at ${x}px ${y}px)`, `circle(130% at ${x}px ${y}px)`];
+				animation = document.documentElement.animate(
+					{
+						// Reverse animation direction based on theme transition
+						clipPath: target === "dark" ? [...path].reverse() : path
+					},
+					{
+						duration: 400,
+						easing: "ease-in",
+						// Keep end state after animation completes to avoid flicker
+						fill: "forwards",
+						// Target different pseudo-elements for incoming/outgoing content
+						pseudoElement: target === "dark" ? "::view-transition-old(root)" : "::view-transition-new(root)"
+					}
+				);
+			})
+			.catch(() => {});
+		transition.finished
+			.catch(() => {})
+			.finally(() => {
+				// Release the forwards fill once this transition is over.
+				// WAAPI animations target the pseudo-element by name, so a
+				// retained fill would clip the same pseudo-elements of the next
+				// theme transition and make it snap instead of wipe.
+				animation?.cancel();
+				animation = null;
+				busy = false;
+				expired = true;
+			});
 	}
 
 	// Initial theme setup

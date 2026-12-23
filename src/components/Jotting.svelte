@@ -6,7 +6,7 @@ import Icon from "$components/Icon.svelte";
 import Pagination from "$components/Pagination.svelte";
 import i18nit from "$i18n";
 
-let { locale, jottings, tags: tagList }: { locale: string; jottings: any[]; tags: string[] } = $props();
+let { locale, jottings }: { locale: string; jottings: any[] } = $props();
 
 const t = i18nit(locale);
 
@@ -89,7 +89,7 @@ $effect(() => {
 });
 </script>
 
-<main class="flex flex-col-reverse sm:flex-row gap-10 grow">
+<main class="mx-auto flex w-full max-w-[46rem] flex-col grow">
 	<article class="flex flex-col grow">
 		<header class="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">
 			{#each list as jotting (jotting.id)}
@@ -112,53 +112,4 @@ $effect(() => {
 
 		<Pagination bind:pages bind:page />
 	</article>
-
-	<aside class="sm:basis-50 shrink-0 flex flex-col gap-5">
-		<section>
-			<h4>{t("jotting.tag")}</h4>
-			<p>
-				{#each tagList as tag (tag)}
-					<button class:selected={tags.includes(tag)} onclick={() => switchTag(tag)}>{tag}</button>
-				{/each}
-			</p>
-		</section>
-	</aside>
 </main>
-
-<style>
-aside {
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-
-		p {
-			display: flex;
-			flex-direction: row;
-			flex-wrap: wrap;
-			gap: 5px;
-
-			button {
-				border-bottom: 1px solid var(--primary-color);
-				padding: 0rem 0.35rem;
-				font-size: 0.9rem;
-				transition:
-					color 0.1s ease-in-out,
-					background-color 0.1s ease-in-out;
-
-				&.selected {
-					color: var(--background-color);
-					background-color: var(--primary-color);
-				}
-
-				@media (min-width: 640px) {
-					&:hover {
-						color: var(--background-color);
-						background-color: var(--primary-color);
-					}
-				}
-			}
-		}
-	}
-}
-</style>

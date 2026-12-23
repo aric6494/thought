@@ -1,9 +1,9 @@
 ---
-import { render } from "astro:content";
-import config, { monolocale } from "$config";
+import { getCollection, render } from "astro:content";
+import config from "$config";
+import { entrySlug, inLocale } from "$lib/locale";
 import Base from "$layouts/Base.astro";
 import i18nit from "$i18n";
-import { getEntry } from "astro:content";
 
 export async function getStaticPaths() {
 	// Create path for each locale, omitting default locale from URL
@@ -14,8 +14,7 @@ const { locale = config.i18n.defaultLocale } = Astro.params;
 
 const t = i18nit(locale);
 
-const localePrefix = monolocale ? "" : `${locale}/`;
-const policy = await getEntry("information", `${localePrefix}policy`);
+const policy = (await getCollection("information", entry => entrySlug(entry.id) === "policy" && inLocale(entry.id, locale)))[0];
 const { Content } = policy ? await render(policy) : ({} as any);
 ---
 

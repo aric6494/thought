@@ -1,6 +1,8 @@
 about:
   introduction: ○○紹介
   linkroll: ○○連結
+archive:
+  empty: 内容がありません
 contents: 目次
 home:
   heatmap:
@@ -17,6 +19,7 @@ jotting:
 language: 日本語
 navigation:
   about: 情報
+  archive: 書庫
   home: 玄関
   jotting: 随筆
   note: 文記
@@ -43,3 +46,6 @@ sensitive:
 statistics:
   other: '{count} 文字を書いた'
 theme: 'テーマ: ThoughtLite'
+toc:
+  pin: 目次を固定
+  unpin: 固定を解除

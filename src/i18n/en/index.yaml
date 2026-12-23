@@ -1,6 +1,8 @@
 about:
   introduction: Introduction
   linkroll: Linkroll
+archive:
+  empty: No content available
 contents: Contents
 home:
   heatmap:
@@ -19,6 +21,7 @@ jotting:
 language: English
 navigation:
   about: About
+  archive: Archive
   home: Home
   jotting: Jotting
   note: Note
@@ -51,3 +54,6 @@ statistics:
   one: Wrote {count} word
   other: Wrote {count} words
 theme: 'Theme: ThoughtLite'
+toc:
+  pin: Pin contents
+  unpin: Unpin contents

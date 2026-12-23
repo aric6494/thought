@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import config, { monolocale } from "$config";
+import config from "$config";
+import { entryLocale, entrySlug } from "$lib/locale";
 import graph from "$graph/content";
 import i18nit from "$i18n";
 
@@ -8,17 +9,10 @@ export async function getStaticPaths() {
 	const notes = await getCollection("note", note => !note.data.draft);
 
 	return notes.map(note => {
-		let locale: string | undefined;
-		let id: string;
-
-		if (monolocale) {
-			locale = undefined;
-			id = note.id;
-		} else {
-			const [language, ...ids] = note.id.split("/");
-			locale = config.i18n.defaultLocale === language ? undefined : language;
-			id = ids.join("/");
-		}
+		// Express entries with the default locale without a prefix in the URL
+		const language = entryLocale(note.id);
+		const locale = language === undefined || language === config.i18n.defaultLocale ? undefined : language;
+		const id = entrySlug(note.id);
 
 		return {
 			params: { locale, id },

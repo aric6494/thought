@@ -1,7 +1,8 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import config, { monolocale } from "$config";
+import config from "$config";
+import { entrySlug, inLocale } from "$lib/locale";
 import Base from "$layouts/Base.astro";
 import Note from "$components/Note.svelte";
 import i18nit from "$i18n";
@@ -18,7 +19,7 @@ const t = i18nit(locale);
 const notes = await getCollection("note", note => {
 	// Filter by publication status and locale
 	let published = !note.data.draft;
-	let localed = monolocale || note.id.split("/")[0] === locale;
+	let localed = inLocale(note.id, locale);
 
 	return published && localed;
 });
@@ -26,7 +27,7 @@ const notes = await getCollection("note", note => {
 // Standardize note structure
 let list = notes.map(note => ({
 	id: note.id,
-	url: getRelativeLocaleUrl(locale, `/note/${monolocale ? note.id : note.id.split("/").slice(1).join("/")}`),
+	url: getRelativeLocaleUrl(locale, `/note/${entrySlug(note.id)}`),
 	data: {
 		title: note.data.title,
 		timestamp: note.data.timestamp,
@@ -36,14 +37,10 @@ let list = notes.map(note => ({
 		top: note.data.top
 	}
 }));
-
-// Extract all unique series and tags from the filtered notes
-const series = Array.from(new Set(notes.map(note => note.data.series).filter((series): series is string => Boolean(series)))).sort();
-const tags = Array.from(new Set(notes.flatMap(note => note.data.tags).filter((tag): tag is string => Boolean(tag)))).sort();
 ---
 
 <Base title={t("navigation.note")} {locale}>
 	<main class="flex flex-col grow">
-		<Note client:load {locale} notes={list} {series} {tags} />
+		<Note client:load {locale} notes={list} />
 	</main>
 </Base>

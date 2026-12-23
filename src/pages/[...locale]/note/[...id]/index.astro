@@ -1,7 +1,8 @@
 ---
 import { getCollection, render } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import config, { monolocale } from "$config";
+import config from "$config";
+import { entryLocale, entrySlug } from "$lib/locale";
 import Time from "$lib/time";
 import Base from "$layouts/Base.astro";
 import TOC from "$components/TOC.astro";
@@ -9,26 +10,16 @@ import Position from "$components/Position.astro";
 import Icon from "$components/Icon.svelte";
 import Sensitive from "$components/Sensitive.svelte";
 import i18nit from "$i18n";
-import Comment from "$components/Comment.svelte";
 
 export async function getStaticPaths() {
 	// Get all notes excluding drafts
 	const notes = await getCollection("note", note => !note.data.draft);
 
 	return notes.map(note => {
-		let locale: string | undefined;
-		let id: string;
-
-		if (monolocale) {
-			locale = undefined;
-			id = note.id;
-		} else {
-			// Extract language and note ID from file path structure
-			const [language, ...ids] = note.id.split("/");
-
-			locale = config.i18n.defaultLocale === language ? undefined : language;
-			id = ids.join("/");
-		}
+		// Express entries with the default locale without a prefix in the URL
+		const language = entryLocale(note.id);
+		const locale = language === undefined || language === config.i18n.defaultLocale ? undefined : language;
+		const id = entrySlug(note.id);
 
 		// Generate path params with optional locale (omit for default locale)
 		return { params: { locale, id }, props: { note } };
@@ -38,29 +29,14 @@ export async function getStaticPaths() {
 const { locale = config.i18n.defaultLocale } = Astro.params;
 const { note } = Astro.props;
 
-// Render markdown content and extract headings for TOC
+// Render markdown content, extract headings for the TOC and read frontmatter stats
 const { Content, headings, remarkPluginFrontmatter: frontmatter } = await render(note);
-
-const series = note.data.series
-	? (
-			await getCollection(
-				"note",
-				item => !item.data.draft && item.data.series === note.data.series && (monolocale || item.id.startsWith(`${locale}/`))
-			)
-		)
-			.sort((a, b) => a.data.timestamp.getTime() - b.data.timestamp.getTime())
-			.map(item => ({
-				title: item.data.title,
-				url: getRelativeLocaleUrl(locale, `/note/${monolocale ? item.id : item.id.split("/").slice(1).join("/")}`),
-				current: item.id === note.id
-			}))
-	: undefined;
 
 const t = i18nit(locale);
 ---
 
 <Base title={note.data.title} {locale} description={note.data.description} article={{ timestamp: note.data.timestamp, section: note.data.series, tags: note.data.tags }}>
-	<main class="flex flex-col gap-6">
+	<main class="mx-auto flex w-full max-w-[46rem] flex-col gap-6">
 		<header class="flex flex-col gap-4">
 			<h1 class="select-text">{note.data.title}</h1>
 			<div class="flex flex-col gap-3 sm:flex-row *:flex *:items-center *:gap-1 *:text-[0.875rem] *:text-secondary">
@@ -85,18 +61,15 @@ const t = i18nit(locale);
 			</div>
 			<hr class="border-b border-weak" />
 		</header>
-		
+
 		<Sensitive {locale} back={getRelativeLocaleUrl(locale, "/note")} sensitive={note.data.sensitive} client:load>
-			<div class="contents">
-				<div class="flex gap-5">
-					<section id="markdown-content" class="markdown"><Content /></section>
-					{(note.data.toc || !!note.data.series) && <TOC headings={note.data.toc ? headings : undefined} {locale} {series} />}
-				</div>
-			</div>
+			<section id="markdown-content" class="markdown"><Content /></section>
 		</Sensitive>
 
-		<Position {locale} toc={note.data.toc} series={!!note.data.series} />
-		
+		{note.data.toc && headings.length > 0 && <TOC headings={headings} {locale} />}
+
+		<Position {locale} toc={!!(note.data.toc && headings.length > 0)} />
+
 		<script src="https://giscus.app/client.js"
         data-repo="aric6494/Giscus"
         data-repo-id="R_kgDORAygxw"
@@ -112,7 +85,5 @@ const t = i18nit(locale);
         crossorigin="anonymous"
         async>
 		</script>
-
-		
 	</main>
 </Base>
